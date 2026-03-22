@@ -1,0 +1,1003 @@
+
+we are having the volleyball tournament, and we need some live dasboard for score, also there are 2 games playing together and we have just one screen to show 
+
+i was planning to have in such a way court A and court b 
+write below both court 4 names of the team and after that timer of 20 mins on both side as well, also right below that  points of the team who are currently playing, and those who are playing they will highlight with 2 different colours as a team a and team b and and same goes for court 2. Also i was planning to host on github so i can add manually scores and from laptop it will show on the my led screen
+
+12:08 AM
+
+Created 2 files, viewed a file, read a file
+Created 2 files, viewed a file, read a file
+Here's your full live tournament dashboard! 🏐
+
+What's included:
+
+Court A (Orange vs Cyan) and Court B (Purple vs Green) side by side on one screen
+Each court shows the 2 playing teams (highlighted in their color) + 2 waiting teams below
+Independent 20-minute countdown timers per court with Start / Pause / Reset
+Score controls via the Admin Panel — click ⚙ ADMIN (bottom-right) or press A on your keyboard
+Set tracking — when you click "End Set / New Set", it saves the set score and resets for the next set
+Built for fullscreen LED — dark theme with scanlines
+To host on GitHub Pages (free):
+
+Create a new GitHub repo (e.g. volleyball-dashboard)
+Upload index.html to the root
+Go to Settings → Pages → Source: main branch
+Your URL will be https://YOUR-USERNAME.github.io/volleyball-dashboard/
+Open that URL on your laptop, press F11 for fullscreen, plug into the LED screen via HDMI
+The README has the full step-by-step guide. Let me know if you want to change team colors, add a logo, or adjust anything!
+
+Index
+Code · HTML 
+Readme
+Document · MD 
+
+
+
+
+
+Claude is AI and can make mistakes. Please double-check responses.
+Index · HTML
+Copy
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volleyball Tournament Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --team-a: #f97316;
+    --team-a-glow: rgba(249,115,22,0.25);
+    --team-b: #06b6d4;
+    --team-b-glow: rgba(6,182,212,0.25);
+    --team-a2: #a855f7;
+    --team-a2-glow: rgba(168,85,247,0.25);
+    --team-b2: #22c55e;
+    --team-b2-glow: rgba(34,197,94,0.25);
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --gold: #fbbf24;
+  }
+ 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+ 
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+    pointer-events: none;
+    z-index: 100;
+  }
+ 
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 10px 20px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--team-a), var(--team-b), var(--team-a2), var(--team-b2));
+  }
+ 
+  .header-logo {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--gold), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+ 
+  .header-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+ 
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(239,68,68,0.15);
+    border: 1px solid rgba(239,68,68,0.4);
+    border-radius: 4px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #ef4444;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+ 
+  /* Courts grid */
+  .courts {
+    display: grid;
+    grid-template-columns: 1fr 4px 1fr;
+    flex: 1;
+    padding: 16px;
+    gap: 0;
+    height: calc(100vh - 62px);
+  }
+ 
+  .divider {
+    background: linear-gradient(180deg, transparent, var(--border) 20%, var(--border) 80%, transparent);
+    margin: 10px 8px;
+    border-radius: 2px;
+  }
+ 
+  /* Court card */
+  .court {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 16px;
+  }
+ 
+  .court-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+ 
+  .court-label {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.5rem;
+    letter-spacing: 4px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .court-label span {
+    font-size: 2.2rem;
+    color: var(--text);
+  }
+ 
+  /* Set score display */
+  .set-info {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    background: var(--border);
+    padding: 4px 10px;
+    border-radius: 3px;
+  }
+ 
+  /* Team rows */
+  .teams {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+ 
+  .team-row {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    padding: 10px 14px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+  }
+ 
+  .team-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.08;
+    border-radius: 8px;
+  }
+ 
+  /* Court A colors */
+  .court-a .team-row.team-a { border-color: var(--team-a); box-shadow: 0 0 20px var(--team-a-glow); }
+  .court-a .team-row.team-a::before { background: var(--team-a); opacity: 0.12; }
+  .court-a .team-row.team-b { border-color: var(--team-b); box-shadow: 0 0 20px var(--team-b-glow); }
+  .court-a .team-row.team-b::before { background: var(--team-b); opacity: 0.12; }
+ 
+  /* Court B colors */
+  .court-b .team-row.team-a { border-color: var(--team-a2); box-shadow: 0 0 20px var(--team-a2-glow); }
+  .court-b .team-row.team-a::before { background: var(--team-a2); opacity: 0.12; }
+  .court-b .team-row.team-b { border-color: var(--team-b2); box-shadow: 0 0 20px var(--team-b2-glow); }
+  .court-b .team-row.team-b::before { background: var(--team-b2); opacity: 0.12; }
+ 
+  .team-color-bar {
+    width: 4px;
+    height: 36px;
+    border-radius: 2px;
+    margin-right: 14px;
+    flex-shrink: 0;
+  }
+  .court-a .team-row.team-a .team-color-bar { background: var(--team-a); }
+  .court-a .team-row.team-b .team-color-bar { background: var(--team-b); }
+  .court-b .team-row.team-a .team-color-bar { background: var(--team-a2); }
+  .court-b .team-row.team-b .team-color-bar { background: var(--team-b2); }
+ 
+  .team-name {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+ 
+  .team-set-scores {
+    display: flex;
+    gap: 5px;
+    margin-right: 16px;
+  }
+  .set-pip {
+    width: 22px;
+    height: 22px;
+    border-radius: 3px;
+    background: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .set-pip.won {
+    color: #fff;
+  }
+  .court-a .team-row.team-a .set-pip.won { background: var(--team-a); }
+  .court-a .team-row.team-b .set-pip.won { background: var(--team-b); }
+  .court-b .team-row.team-a .set-pip.won { background: var(--team-a2); }
+  .court-b .team-row.team-b .set-pip.won { background: var(--team-b2); }
+ 
+  .team-score {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 3.5rem;
+    line-height: 1;
+    min-width: 70px;
+    text-align: right;
+    letter-spacing: -1px;
+    transition: transform 0.15s ease;
+  }
+  .court-a .team-row.team-a .team-score { color: var(--team-a); }
+  .court-a .team-row.team-b .team-score { color: var(--team-b); }
+  .court-b .team-row.team-a .team-score { color: var(--team-a2); }
+  .court-b .team-row.team-b .team-score { color: var(--team-b2); }
+ 
+  .score-bump {
+    animation: bump 0.25s ease;
+  }
+  @keyframes bump {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+ 
+  /* Bottom waiting teams */
+  .waiting-section {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .waiting-label {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .waiting-teams {
+    display: flex;
+    gap: 8px;
+  }
+  .waiting-team {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-align: center;
+  }
+ 
+  /* Timer section */
+  .timer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+  }
+ 
+  .timer-display {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2.8rem;
+    letter-spacing: 3px;
+    line-height: 1;
+    flex: 1;
+    text-align: center;
+    transition: color 0.3s;
+  }
+  .timer-display.warning { color: var(--gold); }
+  .timer-display.danger { color: #ef4444; animation: flash 0.6s ease-in-out infinite; }
+  .timer-display.normal { color: var(--text); }
+  @keyframes flash { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+ 
+  .timer-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .timer-btn:hover { background: var(--border); }
+  .timer-btn.start { border-color: #22c55e; color: #22c55e; }
+  .timer-btn.start:hover { background: rgba(34,197,94,0.15); }
+  .timer-btn.pause { border-color: var(--gold); color: var(--gold); }
+  .timer-btn.pause:hover { background: rgba(251,191,36,0.15); }
+  .timer-btn.reset { border-color: #ef4444; color: #ef4444; }
+  .timer-btn.reset:hover { background: rgba(239,68,68,0.15); }
+ 
+  /* Score controls (shown via admin panel) */
+  .score-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .score-btn {
+    width: 32px; height: 32px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .score-btn:hover { background: var(--border); }
+  .score-btn.plus { border-color: #22c55e; color: #22c55e; }
+  .score-btn.plus:hover { background: rgba(34,197,94,0.15); }
+  .score-btn.minus { border-color: #ef4444; color: #ef4444; }
+  .score-btn.minus:hover { background: rgba(239,68,68,0.15); }
+ 
+  /* Admin toggle */
+  .admin-toggle {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    z-index: 200;
+    transition: all 0.2s;
+  }
+  .admin-toggle:hover { border-color: var(--gold); color: var(--gold); }
+ 
+  /* Admin panel overlay */
+  .admin-panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .admin-panel.open { display: flex; }
+ 
+  .admin-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    width: 100%;
+    max-width: 700px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+ 
+  .admin-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.6rem;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+    color: var(--gold);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .close-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+  }
+  .close-btn:hover { color: #ef4444; border-color: #ef4444; }
+ 
+  .admin-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+ 
+  .admin-section {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .admin-section-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+ 
+  .admin-field {
+    margin-bottom: 10px;
+  }
+  .admin-field label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .admin-field input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.9rem;
+  }
+  .admin-field input:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+ 
+  .admin-score-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .admin-score-row label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    width: 80px;
+    flex-shrink: 0;
+    letter-spacing: 1px;
+  }
+  .admin-score-row .score-num {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.6rem;
+    width: 44px;
+    text-align: center;
+  }
+ 
+  .admin-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px;
+    border-radius: 6px;
+    border: 1px solid var(--gold);
+    background: rgba(251,191,36,0.1);
+    color: var(--gold);
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1rem;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .admin-btn:hover { background: rgba(251,191,36,0.25); }
+ 
+  .new-set-btn {
+    border-color: var(--team-b);
+    background: rgba(6,182,212,0.1);
+    color: var(--team-b);
+  }
+  .new-set-btn:hover { background: rgba(6,182,212,0.25); }
+ 
+  /* Bottom waiting team name inputs */
+  .waiting-inputs { margin-top: 12px; }
+  .waiting-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  .waiting-input-row label {
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    color: var(--muted);
+    width: 70px;
+    flex-shrink: 0;
+  }
+  .waiting-input-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 5px 8px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.85rem;
+  }
+ 
+  /* Set history pills */
+  .set-history {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .set-history-pill {
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--border);
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+ 
+<header class="header">
+  <div>
+    <div class="header-logo">⚡ VolleyTourney</div>
+  </div>
+  <div style="text-align:center">
+    <div class="header-subtitle" id="event-title">Tournament Day · Live Scores</div>
+  </div>
+  <div class="live-badge">
+    <div class="live-dot"></div>
+    LIVE
+  </div>
+</header>
+ 
+<div class="courts">
+ 
+  <!-- COURT A -->
+  <div class="court court-a" id="court-a">
+    <div class="court-header">
+      <div class="court-label">COURT <span>A</span></div>
+      <div class="set-info" id="ca-set-label">SET 1</div>
+    </div>
+ 
+    <div class="teams">
+      <!-- Team A1 -->
+      <div class="team-row team-a" id="ca-ta">
+        <div class="team-color-bar"></div>
+        <div class="team-name" id="ca-ta-name">TEAM SPIKE</div>
+        <div class="team-set-scores" id="ca-ta-sets"></div>
+        <div class="team-score" id="ca-ta-score">0</div>
+      </div>
+ 
+      <div style="text-align:center;font-size:0.7rem;letter-spacing:3px;color:var(--muted);margin:-2px 0">VS</div>
+ 
+      <!-- Team B1 -->
+      <div class="team-row team-b" id="ca-tb">
+        <div class="team-color-bar"></div>
+        <div class="team-name" id="ca-tb-name">TEAM CRUSH</div>
+        <div class="team-set-scores" id="ca-tb-sets"></div>
+        <div class="team-score" id="ca-tb-score">0</div>
+      </div>
+    </div>
+ 
+    <!-- Set history -->
+    <div class="set-history" id="ca-set-history"></div>
+ 
+    <!-- Timer A -->
+    <div class="timer-row">
+      <span style="font-size:0.7rem;letter-spacing:2px;color:var(--muted);min-width:40px">TIMER</span>
+      <div class="timer-display normal" id="ca-timer">20:00</div>
+      <button class="timer-btn start" onclick="startTimer('ca')">START</button>
+      <button class="timer-btn pause" onclick="pauseTimer('ca')">PAUSE</button>
+      <button class="timer-btn reset" onclick="resetTimer('ca')">RESET</button>
+    </div>
+ 
+    <!-- Waiting teams -->
+    <div class="waiting-section">
+      <div class="waiting-label">⏳ Up Next</div>
+      <div class="waiting-teams">
+        <div class="waiting-team" id="ca-wait1">TEAM BLOCK</div>
+        <div class="waiting-team" id="ca-wait2">TEAM ACE</div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- Divider -->
+  <div class="divider"></div>
+ 
+  <!-- COURT B -->
+  <div class="court court-b" id="court-b">
+    <div class="court-header">
+      <div class="court-label">COURT <span>B</span></div>
+      <div class="set-info" id="cb-set-label">SET 1</div>
+    </div>
+ 
+    <div class="teams">
+      <!-- Team A2 -->
+      <div class="team-row team-a" id="cb-ta">
+        <div class="team-color-bar"></div>
+        <div class="team-name" id="cb-ta-name">TEAM NOVA</div>
+        <div class="team-set-scores" id="cb-ta-sets"></div>
+        <div class="team-score" id="cb-ta-score">0</div>
+      </div>
+ 
+      <div style="text-align:center;font-size:0.7rem;letter-spacing:3px;color:var(--muted);margin:-2px 0">VS</div>
+ 
+      <!-- Team B2 -->
+      <div class="team-row team-b" id="cb-tb">
+        <div class="team-color-bar"></div>
+        <div class="team-name" id="cb-tb-name">TEAM BLAZE</div>
+        <div class="team-set-scores" id="cb-tb-sets"></div>
+        <div class="team-score" id="cb-tb-score">0</div>
+      </div>
+    </div>
+ 
+    <!-- Set history -->
+    <div class="set-history" id="cb-set-history"></div>
+ 
+    <!-- Timer B -->
+    <div class="timer-row">
+      <span style="font-size:0.7rem;letter-spacing:2px;color:var(--muted);min-width:40px">TIMER</span>
+      <div class="timer-display normal" id="cb-timer">20:00</div>
+      <button class="timer-btn start" onclick="startTimer('cb')">START</button>
+      <button class="timer-btn pause" onclick="pauseTimer('cb')">PAUSE</button>
+      <button class="timer-btn reset" onclick="resetTimer('cb')">RESET</button>
+    </div>
+ 
+    <!-- Waiting teams -->
+    <div class="waiting-section">
+      <div class="waiting-label">⏳ Up Next</div>
+      <div class="waiting-teams">
+        <div class="waiting-team" id="cb-wait1">TEAM STORM</div>
+        <div class="waiting-team" id="cb-wait2">TEAM WAVE</div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- Admin Toggle Button -->
+<button class="admin-toggle" onclick="toggleAdmin()">⚙ ADMIN</button>
+ 
+<!-- Admin Panel -->
+<div class="admin-panel" id="admin-panel">
+  <div class="admin-card">
+    <div class="admin-title">
+      SCORE CONTROL
+      <button class="close-btn" onclick="toggleAdmin()">✕ CLOSE</button>
+    </div>
+ 
+    <div class="admin-grid">
+ 
+      <!-- Court A Controls -->
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--team-a)">▶ COURT A</div>
+        
+        <div class="admin-field">
+          <label>Team A Name</label>
+          <input type="text" id="input-ca-ta" value="TEAM SPIKE" oninput="updateName('ca','ta',this.value)">
+        </div>
+        <div class="admin-field">
+          <label>Team B Name</label>
+          <input type="text" id="input-ca-tb" value="TEAM CRUSH" oninput="updateName('ca','tb',this.value)">
+        </div>
+ 
+        <div class="admin-score-row">
+          <label style="color:var(--team-a)">Team A</label>
+          <button class="score-btn minus" onclick="changeScore('ca','ta',-1)">−</button>
+          <div class="score-num" id="ctrl-ca-ta" style="color:var(--team-a)">0</div>
+          <button class="score-btn plus" onclick="changeScore('ca','ta',+1)">+</button>
+        </div>
+        <div class="admin-score-row">
+          <label style="color:var(--team-b)">Team B</label>
+          <button class="score-btn minus" onclick="changeScore('ca','tb',-1)">−</button>
+          <div class="score-num" id="ctrl-ca-tb" style="color:var(--team-b)">0</div>
+          <button class="score-btn plus" onclick="changeScore('ca','tb',+1)">+</button>
+        </div>
+ 
+        <button class="admin-btn new-set-btn" onclick="newSet('ca')">⚡ END SET / NEW SET</button>
+        <button class="admin-btn" onclick="resetScores('ca')">↺ RESET SCORES</button>
+ 
+        <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+          <div class="admin-section-title">WAITING TEAMS</div>
+          <div class="waiting-inputs">
+            <div class="waiting-input-row">
+              <label>Next 1</label>
+              <input type="text" id="input-ca-w1" value="TEAM BLOCK" oninput="updateWaiting('ca','wait1',this.value)">
+            </div>
+            <div class="waiting-input-row">
+              <label>Next 2</label>
+              <input type="text" id="input-ca-w2" value="TEAM ACE" oninput="updateWaiting('ca','wait2',this.value)">
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Court B Controls -->
+      <div class="admin-section">
+        <div class="admin-section-title" style="color:var(--team-a2)">▶ COURT B</div>
+ 
+        <div class="admin-field">
+          <label>Team A Name</label>
+          <input type="text" id="input-cb-ta" value="TEAM NOVA" oninput="updateName('cb','ta',this.value)">
+        </div>
+        <div class="admin-field">
+          <label>Team B Name</label>
+          <input type="text" id="input-cb-tb" value="TEAM BLAZE" oninput="updateName('cb','tb',this.value)">
+        </div>
+ 
+        <div class="admin-score-row">
+          <label style="color:var(--team-a2)">Team A</label>
+          <button class="score-btn minus" onclick="changeScore('cb','ta',-1)">−</button>
+          <div class="score-num" id="ctrl-cb-ta" style="color:var(--team-a2)">0</div>
+          <button class="score-btn plus" onclick="changeScore('cb','ta',+1)">+</button>
+        </div>
+        <div class="admin-score-row">
+          <label style="color:var(--team-b2)">Team B</label>
+          <button class="score-btn minus" onclick="changeScore('cb','tb',-1)">−</button>
+          <div class="score-num" id="ctrl-cb-tb" style="color:var(--team-b2)">0</div>
+          <button class="score-btn plus" onclick="changeScore('cb','tb',+1)">+</button>
+        </div>
+ 
+        <button class="admin-btn new-set-btn" onclick="newSet('cb')">⚡ END SET / NEW SET</button>
+        <button class="admin-btn" onclick="resetScores('cb')">↺ RESET SCORES</button>
+ 
+        <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+          <div class="admin-section-title">WAITING TEAMS</div>
+          <div class="waiting-inputs">
+            <div class="waiting-input-row">
+              <label>Next 1</label>
+              <input type="text" id="input-cb-w1" value="TEAM STORM" oninput="updateWaiting('cb','wait1',this.value)">
+            </div>
+            <div class="waiting-input-row">
+              <label>Next 2</label>
+              <input type="text" id="input-cb-w2" value="TEAM WAVE" oninput="updateWaiting('cb','wait2',this.value)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Timer Duration -->
+    <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;display:flex;gap:16px;align-items:center">
+      <div style="font-size:0.75rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase">Timer Duration (mins)</div>
+      <input type="number" id="timer-duration" value="20" min="1" max="60"
+        style="width:70px;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:6px 10px;font-family:'Barlow Condensed';font-size:1rem"
+        oninput="updateTimerDuration(+this.value)">
+    </div>
+  </div>
+</div>
+ 
+<script>
+  // ── State ─────────────────────────────────────────────────────────────────
+  const state = {
+    ca: { ta: 0, tb: 0, set: 1, sets: { ta: [], tb: [] } },
+    cb: { ta: 0, tb: 0, set: 1, sets: { ta: [], tb: [] } }
+  };
+ 
+  const timers = {
+    ca: { remaining: 20*60, running: false, interval: null, duration: 20*60 },
+    cb: { remaining: 20*60, running: false, interval: null, duration: 20*60 }
+  };
+ 
+  // ── Score control ─────────────────────────────────────────────────────────
+  function changeScore(court, team, delta) {
+    state[court][team] = Math.max(0, state[court][team] + delta);
+    refreshScore(court, team);
+  }
+ 
+  function refreshScore(court, team) {
+    const val = state[court][team];
+    const el = document.getElementById(`${court}-${team}-score`);
+    const ctrl = document.getElementById(`ctrl-${court}-${team}`);
+    el.textContent = val;
+    ctrl.textContent = val;
+    // bump animation
+    el.classList.remove('score-bump');
+    void el.offsetWidth;
+    el.classList.add('score-bump');
+  }
+ 
+  function resetScores(court) {
+    state[court].ta = 0; state[court].tb = 0;
+    refreshScore(court, 'ta'); refreshScore(court, 'tb');
+  }
+ 
+  // ── Set management ────────────────────────────────────────────────────────
+  function newSet(court) {
+    const s = state[court];
+    // record this set's scores
+    s.sets.ta.push(s.ta);
+    s.sets.tb.push(s.tb);
+    // advance set number
+    s.set++;
+    document.getElementById(`${court}-set-label`).textContent = `SET ${s.set}`;
+ 
+    // set-pip display
+    renderSetPips(court);
+    renderSetHistory(court);
+ 
+    // reset current scores
+    resetScores(court);
+  }
+ 
+  function renderSetPips(court) {
+    const s = state[court];
+    ['ta','tb'].forEach(team => {
+      const container = document.getElementById(`${court}-${team}-sets`);
+      container.innerHTML = '';
+      s.sets[team].forEach((sc, i) => {
+        const opp = team === 'ta' ? 'tb' : 'ta';
+        const won = sc > s.sets[opp][i];
+        const pip = document.createElement('div');
+        pip.className = `set-pip${won ? ' won' : ''}`;
+        pip.textContent = sc;
+        container.appendChild(pip);
+      });
+    });
+  }
+ 
+  function renderSetHistory(court) {
+    const s = state[court];
+    const container = document.getElementById(`${court}-set-history`);
+    container.innerHTML = '';
+    s.sets.ta.forEach((sc, i) => {
+      const pill = document.createElement('div');
+      pill.className = 'set-history-pill';
+      pill.textContent = `S${i+1}: ${sc}–${s.sets.tb[i]}`;
+      container.appendChild(pill);
+    });
+  }
+ 
+  // ── Name updates ──────────────────────────────────────────────────────────
+  function updateName(court, team, val) {
+    document.getElementById(`${court}-${team}-name`).textContent = val.toUpperCase() || '—';
+  }
+ 
+  function updateWaiting(court, slot, val) {
+    document.getElementById(`${court}-${slot}`).textContent = val.toUpperCase() || '—';
+  }
+ 
+  // ── Timer ─────────────────────────────────────────────────────────────────
+  function formatTime(secs) {
+    const m = Math.floor(secs / 60).toString().padStart(2,'0');
+    const s = (secs % 60).toString().padStart(2,'0');
+    return `${m}:${s}`;
+  }
+ 
+  function updateTimerDisplay(court) {
+    const t = timers[court];
+    const el = document.getElementById(`${court}-timer`);
+    el.textContent = formatTime(t.remaining);
+    el.className = 'timer-display ' +
+      (t.remaining <= 0 ? 'danger' : t.remaining <= 120 ? 'warning' : 'normal');
+  }
+ 
+  function startTimer(court) {
+    const t = timers[court];
+    if (t.running) return;
+    t.running = true;
+    t.interval = setInterval(() => {
+      if (t.remaining > 0) {
+        t.remaining--;
+        updateTimerDisplay(court);
+      } else {
+        clearInterval(t.interval);
+        t.running = false;
+      }
+    }, 1000);
+  }
+ 
+  function pauseTimer(court) {
+    const t = timers[court];
+    clearInterval(t.interval);
+    t.running = false;
+  }
+ 
+  function resetTimer(court) {
+    pauseTimer(court);
+    timers[court].remaining = timers[court].duration;
+    updateTimerDisplay(court);
+  }
+ 
+  function updateTimerDuration(mins) {
+    if (!mins || mins < 1) return;
+    ['ca','cb'].forEach(c => {
+      timers[c].duration = mins * 60;
+      if (!timers[c].running) {
+        timers[c].remaining = mins * 60;
+        updateTimerDisplay(c);
+      }
+    });
+  }
+ 
+  // ── Admin panel ───────────────────────────────────────────────────────────
+  function toggleAdmin() {
+    document.getElementById('admin-panel').classList.toggle('open');
+  }
+ 
+  // Keyboard shortcut: press 'A' to toggle admin
+  document.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() === 'a' && !e.target.matches('input')) toggleAdmin();
+  });
+ 
+  // Init displays
+  updateTimerDisplay('ca');
+  updateTimerDisplay('cb');
+</script>
+</body>
+</html>
+ 
